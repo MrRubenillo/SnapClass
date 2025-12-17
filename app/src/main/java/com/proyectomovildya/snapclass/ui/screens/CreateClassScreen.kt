@@ -2,7 +2,7 @@ package com.proyectomovildya.snapclass.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll // <--- IMPORTANTE: Nuevo import para el scroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,25 +33,14 @@ fun CreateClassScreen(
     onBack: () -> Unit,
     onCreate: (String, Long, String) -> Unit
 ) {
-    // Variable para controlar el teclado
     val focusManager = LocalFocusManager.current
-
     var className by remember { mutableStateOf("") }
 
-    // Colores (Agregué un par más para que veas el scroll en acción)
     val availableColors = listOf(
-        0xFF3B82F6, // Azul
-        0xFFEF4444, // Rojo
-        0xFF10B981, // Verde
-        0xFFF59E0B, // Naranja
-        0xFF8B5CF6, // Morado
-        0xFFEC4899, // Rosa (El que estaba apretado)
-        0xFF6366F1, // Índigo (Nuevo)
-        0xFF14B8A6  // Turquesa (Nuevo)
+        0xFF3B82F6, 0xFFEF4444, 0xFF10B981, 0xFFF59E0B,
+        0xFF8B5CF6, 0xFFEC4899, 0xFF6366F1, 0xFF14B8A6
     )
     var selectedColor by remember { mutableStateOf(availableColors[0]) }
-
-    // Iconos
     var selectedIconName by remember { mutableStateOf("folder") }
 
     Scaffold(
@@ -76,7 +65,7 @@ fun CreateClassScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()) // Scroll vertical para toda la pantalla
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp)
                 .imePadding(),
             verticalArrangement = Arrangement.spacedBy(24.dp)
@@ -102,17 +91,12 @@ fun CreateClassScreen(
                 )
             }
 
-            // --- 2. Color (SOLUCIÓN SCROLL) ---
+            // --- 2. Color ---
             Text("Color de etiqueta", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            // Quitamos el Spacer grande aquí porque el Row ya tiene padding interno si queremos
-
-            // CAMBIO CLAVE: Row con Scroll Horizontal
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Esto permite deslizar si hay muchos colores
                     .horizontalScroll(rememberScrollState()),
-                // Usamos spacedBy para que siempre tengan buen espacio, sin importar cuántos sean
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 availableColors.forEach { colorHex ->
@@ -121,12 +105,12 @@ fun CreateClassScreen(
 
                     Box(
                         modifier = Modifier
-                            .size(50.dp) // Tamaño fijo, no se aplasta
+                            .size(50.dp)
                             .clip(CircleShape)
                             .background(color)
                             .clickable {
                                 selectedColor = colorHex
-                                focusManager.clearFocus() // Ocultar teclado
+                                focusManager.clearFocus()
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -189,12 +173,14 @@ fun CreateClassScreen(
                 Text("Vista Previa", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // AQUÍ ESTABA EL ERROR: Faltaba adminId
                 val previewSubject = Subject(
                     id = "",
                     name = if (className.isEmpty()) "Nombre de la Clase" else className,
                     icon = AppIcons.getIcon(selectedIconName),
                     color = Color(selectedColor),
-                    photoCount = 0
+                    photoCount = 0,
+                    adminId = "" // <--- CORRECCIÓN: Agregamos este campo vacío para la vista previa
                 )
 
                 Box(modifier = Modifier.width(200.dp)) {

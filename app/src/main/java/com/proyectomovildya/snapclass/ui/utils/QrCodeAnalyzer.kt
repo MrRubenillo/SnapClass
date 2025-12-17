@@ -1,7 +1,7 @@
 package com.proyectomovildya.snapclass.ui.utils
 
-import androidx.annotation.OptIn // <--- Importante
-import androidx.camera.core.ExperimentalGetImage // <--- Importante
+import android.util.Log
+import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
@@ -13,33 +13,49 @@ class QrCodeAnalyzer(
     private val onQrCodeScanned: (String) -> Unit
 ) : ImageAnalysis.Analyzer {
 
+    // Aceptamos TODOS los formatos para asegurar que lo detecte
     private val options = BarcodeScannerOptions.Builder()
-        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+        .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
         .build()
 
     private val scanner = BarcodeScanning.getClient(options)
 
-    // ESTA ES LA LÍNEA MÁGICA QUE ARREGLA EL ERROR ⬇️
     @ExperimentalGetImage
     override fun analyze(imageProxy: ImageProxy) {
         val mediaImage = imageProxy.image
-        if (mediaImage != null) {
-            val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
 
-            scanner.process(image)
-                .addOnSuccessListener { barcodes ->
-                    for (barcode in barcodes) {
-                        barcode.rawValue?.let { qrContent ->
-                            onQrCodeScanned(qrContent)
+        if (mediaImage != null) {
+            try {
+                val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+
+                scanner.process(image)
+                    .addOnSuccessListener { barcodes ->
+                        if (barcodes.isNotEmpty()) {
+                            for (barcode in barcodes) {
+                                // --- CORRECCIÓN CLAVE ---
+                                // Si rawValue es null (por el error de seguridad), intentamos con displayValue
+                                val qrContent = barcode.rawValue ?: barcode.displayValue ?: ""
+
+                                Log.d("QR_SCANNER", "Leído: '$qrContent'")
+
+                                if (qrContent.isNotEmpty()) {
+                                    onQrCodeScanned(qrContent)
+                                    // Importante: No cerramos aquí, dejamos que el onCompleteListener lo haga
+                                    // para evitar condiciones de carrera.
+                                }
+                            }
                         }
                     }
-                }
-                .addOnFailureListener {
-                    // Fallo silencioso
-                }
-                .addOnCompleteListener {
-                    imageProxy.close()
-                }
+                    .addOnFailureListener {
+                        // Error silencioso, seguimos intentando
+                    }
+                    .addOnCompleteListener {
+                        imageProxy.close()
+                    }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                imageProxy.close()
+            }
         } else {
             imageProxy.close()
         }

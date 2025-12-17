@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ReportProblem // Triángulo de alerta
+import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,15 +22,20 @@ import coil.compose.AsyncImage
 @Composable
 fun ImageViewerScreen(
     photoUrl: String,
-    isMyPhoto: Boolean, // <--- NUEVO: ¿Es mi foto?
-    currentVotes: Int,  // <--- NUEVO: ¿Cuántos votos lleva?
+    isMyPhoto: Boolean,
+    isAdmin: Boolean, // <--- NUEVO: ¿Soy el admin de la clase?
+    currentVotes: Int,
     onBack: () -> Unit,
-    onDelete: () -> Unit,       // Callback para borrar directo (Dueño)
-    onVoteDelete: () -> Unit    // Callback para votar (Comunidad)
+    onDelete: () -> Unit,
+    onVoteDelete: () -> Unit
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var showDialog by remember { mutableStateOf(false) }
+
+    // LÓGICA DE PERMISO TOTAL 🛡️
+    // Puedes borrar si: Eres el dueño DE LA FOTO -O- Eres el ADMIN de la clase
+    val canDelete = isMyPhoto || isAdmin
 
     Box(
         modifier = Modifier
@@ -48,7 +53,6 @@ fun ImageViewerScreen(
                 }
             }
     ) {
-        // IMAGEN
         AsyncImage(
             model = photoUrl,
             contentDescription = "Imagen Pantalla Completa",
@@ -63,26 +67,16 @@ fun ImageViewerScreen(
                 )
         )
 
-        // BOTÓN CERRAR (Arriba Derecha)
         IconButton(
             onClick = onBack,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(16.dp)
-                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape)
         ) {
             Icon(Icons.Default.Close, "Cerrar", tint = Color.White)
         }
 
-        // --- ZONA DE ACCIÓN (Abajo) ---
-        // Aquí decidimos qué botón mostrar
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp)
-        ) {
-            if (isMyPhoto) {
-                // ERES EL DUEÑO: BOTÓN DE BORRAR 🗑️
+        Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp)) {
+            if (canDelete) {
+                // BOTÓN DE BORRAR (Para dueño o Admin)
                 Button(
                     onClick = { showDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f)),
@@ -93,51 +87,40 @@ fun ImageViewerScreen(
                     Text("Borrar")
                 }
             } else {
-                // NO ES TUYA: BOTÓN DE REPORTAR/VOTAR ⚠️
+                // BOTÓN DE REPORTAR (Para el resto)
                 Button(
                     onClick = { showDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)), // Naranja Alerta
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                     shape = RoundedCornerShape(24.dp)
                 ) {
                     Icon(Icons.Default.ReportProblem, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    // Mostramos cuántos votos lleva para animar a otros
                     Text("Reportar ($currentVotes/5)")
                 }
             }
         }
     }
 
-    // DIÁLOGO DE CONFIRMACIÓN INTELIGENTE 🧠
     if (showDialog) {
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            title = {
-                Text(if (isMyPhoto) "¿Borrar foto?" else "¿Reportar foto?")
-            },
+            title = { Text(if (canDelete) "¿Borrar foto?" else "¿Reportar foto?") },
             text = {
-                Text(
-                    if (isMyPhoto) "Esta acción no se puede deshacer."
-                    else "Si 5 personas votan, la foto se eliminará automáticamente."
-                )
+                Text(if (canDelete) "Esta acción no se puede deshacer." else "Si 5 personas votan, la foto se eliminará automáticamente.")
             },
             confirmButton = {
                 Button(
                     onClick = {
                         showDialog = false
-                        if (isMyPhoto) onDelete() else onVoteDelete()
+                        if (canDelete) onDelete() else onVoteDelete()
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isMyPhoto) MaterialTheme.colorScheme.error else Color(0xFFF59E0B)
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = if (canDelete) MaterialTheme.colorScheme.error else Color(0xFFF59E0B))
                 ) {
-                    Text(if (isMyPhoto) "Borrar" else "Votar")
+                    Text(if (canDelete) "Borrar" else "Votar")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
-                    Text("Cancelar")
-                }
+                TextButton(onClick = { showDialog = false }) { Text("Cancelar") }
             }
         )
     }

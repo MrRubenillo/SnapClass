@@ -6,7 +6,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 data class Subject(
     val id: String,
     val name: String,
-    val icon: ImageVector, // El icono (ej: Libro, Calculadora)
-    val color: Color,      // El color de fondo (ej: Azul, Rojo)
-    val photoCount: Int    // "24 photos"
+    val icon: ImageVector,
+    val color: Color,
+    val photoCount: Int,
+    val adminId: String // <--- NUEVO CAMPO IMPORTANTE
 )

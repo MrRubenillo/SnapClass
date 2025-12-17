@@ -21,13 +21,14 @@ sealed class FeedUiState {
     data class Success(val photos: List<ClassPhoto>) : FeedUiState()
 }
 
+// ... imports ...
+
 class ClassFeedViewModel(
     private val subjectId: String
 ) : ViewModel() {
 
     private val db = Firebase.firestore
 
-    // 1. Escuchamos Firestore en tiempo real
     private val firestoreFlow: Flow<List<ClassPhoto>> = callbackFlow {
         val listener = db.collection("subjects")
             .document(subjectId)
@@ -42,7 +43,7 @@ class ClassFeedViewModel(
                 if (snapshot != null) {
                     val photos = snapshot.documents.map { doc ->
                         ClassPhoto(
-                            id = 0,
+                            id = doc.id, // <--- CAMBIO: Leemos el ID real del documento
                             url = doc.getString("url") ?: "",
                             userName = doc.getString("userName") ?: "Anónimo",
                             userId = doc.getString("userId") ?: "",
@@ -56,18 +57,17 @@ class ClassFeedViewModel(
         awaitClose { listener.remove() }
     }
 
-    // 2. Convertimos la lista de fotos en un Estado para la UI (Loading / Success)
-    // ESTA ES LA PARTE QUE CORREGIMOS 👇
+    // ... resto del código igual (uiState, Factory, etc.) ...
     val uiState: StateFlow<FeedUiState> = firestoreFlow
-        .map { photos ->
-            FeedUiState.Success(photos)
-        }
+        .map { photos -> FeedUiState.Success(photos) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = FeedUiState.Loading
         )
 }
+
+// ... Factory igual ...
 
 class ClassFeedViewModelFactory(
     private val dao: ClassPhotoDao,

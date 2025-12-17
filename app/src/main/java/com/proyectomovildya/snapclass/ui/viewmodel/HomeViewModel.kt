@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 class HomeViewModel(
@@ -26,7 +27,6 @@ class HomeViewModel(
     private val db = Firebase.firestore
     private val auth = Firebase.auth
 
-    // 1. Escuchar a FIREBASE
     private val firestoreSubjectsFlow: Flow<List<RemoteSubject>> = callbackFlow {
         val currentUser = auth.currentUser
         if (currentUser == null) {
@@ -35,9 +35,8 @@ class HomeViewModel(
             return@callbackFlow
         }
 
-        // CORRECCIÓN 1: Buscamos por "adminId", no por "userId"
         val listener = db.collection("subjects")
-            .whereEqualTo("adminId", currentUser.uid)
+            .whereArrayContains("studentIds", currentUser.uid)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     close(error)
@@ -56,23 +55,16 @@ class HomeViewModel(
         awaitClose { listener.remove() }
     }
 
-    // 2. Combinar Nube + Local
-    val subjects: StateFlow<List<Subject>> = combine(
-        firestoreSubjectsFlow,
-        photoDao.getAllPhotos()
-    ) { remoteSubjects, photoEntities ->
-
+    // Ahora mapeamos directamente los datos de Firebase (incluyendo el contador y adminId)
+    val subjects: StateFlow<List<Subject>> = firestoreSubjectsFlow.map { remoteSubjects ->
         remoteSubjects.map { entity ->
-            // CORRECCIÓN 2: Contamos comparando IDs (más seguro)
-            // Antes: it.subjectName == entity.name
-            val count = photoEntities.count { it.subjectId == entity.id }
-
             Subject(
                 id = entity.id,
                 name = entity.name,
                 icon = AppIcons.getIcon(entity.iconName),
                 color = Color(entity.colorHex),
-                photoCount = count
+                photoCount = entity.photoCount, // <--- Leemos el contador real
+                adminId = entity.adminId        // <--- Guardamos quién es el jefe
             )
         }
     }.stateIn(
@@ -81,7 +73,6 @@ class HomeViewModel(
         initialValue = emptyList()
     )
 
-    // 3. Crear Materia
     fun createSubject(name: String, color: Long, iconName: String, onSuccess: () -> Unit, onError: () -> Unit) {
         val user = auth.currentUser
         if (user == null) {
@@ -89,39 +80,26 @@ class HomeViewModel(
             return
         }
 
-        val currentList = subjects.value
-        val exists = currentList.any { it.name.equals(name, ignoreCase = true) }
+        val newSubject = RemoteSubject(
+            name = name,
+            colorHex = color,
+            iconName = iconName,
+            adminId = user.uid,
+            studentIds = listOf(user.uid),
+            photoCount = 0
+        )
 
-        if (exists) {
-            onError()
-        } else {
-            // CORRECCIÓN 3: Usamos 'adminId' en lugar de 'userId'
-            val newSubject = RemoteSubject(
-                name = name,
-                colorHex = color,
-                iconName = iconName,
-                adminId = user.uid // <--- Aquí estaba el error rojo
-            )
-
-            db.collection("subjects")
-                .add(newSubject)
-                .addOnSuccessListener { onSuccess() }
-                .addOnFailureListener { onError() }
-        }
+        db.collection("subjects")
+            .add(newSubject)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onError() }
     }
 
     fun deleteSubject(subject: Subject) {
         db.collection("subjects").document(subject.id).delete()
     }
-
-    fun joinSubject(classId: String, className: String) {
-        // TODO: Aquí guardaríamos la suscripción en Firebase en la versión 2.0
-        // Por ahora, solo imprimimos para confirmar que funciona el escáner
-        println("¡UNIDO EXITOSAMENTE! Clase: $className, ID: $classId")
-    }
 }
 
-// Factoría (Sin cambios, solo para referencia)
 class HomeViewModelFactory(
     private val photoDao: ClassPhotoDao
 ) : ViewModelProvider.Factory {
