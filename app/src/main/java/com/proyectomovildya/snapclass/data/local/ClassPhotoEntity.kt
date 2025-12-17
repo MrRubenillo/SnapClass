@@ -5,11 +5,14 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "class_photos")
 data class ClassPhotoEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Int = 0,
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val uri: String,
+    val dateAdded: Long,
+    val subjectId: String,
 
-    val subjectName: String, // "Matemáticas", "Historia" (Para filtrar por clase)
-    val url: String,         // URL de Firebase o ruta local del archivo
-    val userName: String,    // Quién subió la foto
-    val userColorHex: Long   // Guardamos el color como número (Long) porque Room no guarda tipos Color
+    val userName: String,
+    val userId: String, // <--- ¡AGREGA ESTA LÍNEA! (Sin esto no hay seguridad)
+
+    val userColorHex: Long,
+    val userPhotoUrl: String? = null
 )

@@ -1,45 +1,51 @@
 package com.proyectomovildya.snapclass.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.proyectomovildya.snapclass.model.Subject
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SubjectCard(
     subject: Subject,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp), // Bordes redondeados
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(20.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White // Fondo blanco
+            // CORRECCIÓN CLAVE: Usamos el color del tema, no blanco fijo.
+            // En modo claro será blanco/gris claro, en modo oscuro será gris oscuro.
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp // Sombra suave
-        )
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(
-            modifier = Modifier.padding(20.dp)
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // El icono cuadrado con color de fondo
+            // Icono
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -50,27 +56,34 @@ fun SubjectCard(
                 Icon(
                     imageVector = subject.icon,
                     contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+                    tint = Color.White
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            // Textos
+            Column {
+                Text(
+                    text = subject.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    // El color se adapta automáticamente al fondo 'surfaceVariant'
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(4.dp))
 
-            // Nombre de la materia
-            Text(
-                text = subject.name,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
-            )
+                // Lógica Singular/Plural
+                val count = subject.photoCount
+                val label = if (count == 1) "foto" else "fotos"
 
-            // Contador de fotos
-            Text(
-                text = "${subject.photoCount} photos",
-                fontSize = 14.sp,
-                color = Color.Gray
-            )
+                Text(
+                    text = "$count $label",
+                    style = MaterialTheme.typography.bodySmall,
+                    // Un color un poco más suave para el subtítulo
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
+            }
         }
     }
 }

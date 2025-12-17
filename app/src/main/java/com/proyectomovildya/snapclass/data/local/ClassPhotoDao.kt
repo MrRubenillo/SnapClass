@@ -9,15 +9,21 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ClassPhotoDao {
 
-    // Obtener fotos de una materia específica (en tiempo real con Flow)
-    @Query("SELECT * FROM class_photos WHERE subjectName = :subjectName ORDER BY id DESC")
-    fun getPhotosBySubject(subjectName: String): Flow<List<ClassPhotoEntity>>
+    // --- OBTENER FOTOS POR ID DE MATERIA (String) ---
+    // Corregimos para buscar por 'subjectId' (que ahora es String)
+    @Query("SELECT * FROM class_photos WHERE subjectId = :subjectId ORDER BY id DESC")
+    fun getPhotosBySubject(subjectId: String): Flow<List<ClassPhotoEntity>>
 
-    // Insertar una nueva foto
+    // --- GUARDAR FOTO ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPhoto(photo: ClassPhotoEntity)
 
-    // Borrar todo (útil para limpiar caché si cierras sesión)
-    @Query("DELETE FROM class_photos")
-    suspend fun clearAll()
+    // --- BORRAR FOTO (Arreglado el error de 'url') ---
+    // Cambiamos "url" por "uri" para que coincida con tu Entity
+    @Query("DELETE FROM class_photos WHERE uri = :photoUri")
+    suspend fun deletePhotoByUri(photoUri: String)
+
+    // --- OBTENER TODAS ---
+    @Query("SELECT * FROM class_photos")
+    fun getAllPhotos(): Flow<List<ClassPhotoEntity>>
 }

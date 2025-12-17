@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1026259304512",
+    "project_id": "snapclass-54dd5",
+    "storage_bucket": "snapclass-54dd5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1026259304512:android:e98762579c62407439dfa5",
+        "android_client_info": {
+          "package_name": "com.proyectomovildya.snapclass"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1026259304512-2h4ouqqpdtvi2liemndqq9tasp21v2bd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.proyectomovildya.snapclass",
+            "certificate_hash": "a96a927e4f9f92acd7aec5faa6db7bd0ca7f11fc"
+          }
+        },
+        {
+          "client_id": "1026259304512-4g6mu9qt4r5k3d9d8f6s7aifbdab33qb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPxBO6bPWId3Ju6XZi6PzFs5fYUnvTJtk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1026259304512-4g6mu9qt4r5k3d9d8f6s7aifbdab33qb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

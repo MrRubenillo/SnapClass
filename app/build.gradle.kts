@@ -5,6 +5,7 @@ plugins {
     // --- AGREGADO ---
     alias(libs.plugins.ksp)
     // ----------------
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -54,6 +55,8 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation("androidx.navigation:navigation-compose:2.8.0")
 
+    implementation("androidx.compose.material:material-icons-extended:1.7.6")
+
     // --- IMPLEMENTACIÓN DE ROOM ---
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
@@ -68,6 +71,24 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     testImplementation(libs.junit)
+
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+
+    // Librerías que vamos a usar (Auth y Firestore)
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
+
+    implementation("com.google.android.gms:play-services-auth:21.0.0")
+
+    implementation("com.google.mlkit:barcode-scanning:17.2.0")
+
+    implementation("com.google.zxing:core:3.5.2")
+    // Para manejar imágenes QR fácilmente
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+
+    implementation("com.google.firebase:firebase-storage-ktx")
+
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
